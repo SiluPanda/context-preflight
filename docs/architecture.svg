@@ -86,7 +86,7 @@
   <text x="702" y="133" class="sub">Score (0-100), Grade A-F &amp; Diffs</text>
 
   <rect x="700" y="148" width="220" height="44" rx="8" fill="#172033" stroke="#475569"/>
-  <text x="712" y="167" class="item">npx context-preflight</text>
+  <text x="712" y="167" class="item">node ./dist/cli.js</text>
   <text x="712" y="183" class="sub">Text / JSON / Markdown CLI</text>
 
   <rect x="700" y="202" width="220" height="44" rx="8" fill="#172033" stroke="#475569"/>

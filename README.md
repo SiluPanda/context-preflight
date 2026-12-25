@@ -1,5 +1,12 @@
 # context-preflight
 
+> [!CAUTION]
+> **Security Advisory (2026-12-25): Do NOT run `npx context-preflight` or `npm install context-preflight`.**
+>
+> The unscoped `context-preflight` package name on the npm registry was registered on 2026-12-24 by an unrelated third party (`xsasdes`, `Xsasdes/context-preflight`), **not** by SiluPanda. Running `npx context-preflight` or `npx -y context-preflight@0.1.0 mcp` downloads and executes third-party code unrelated to this repository.
+>
+> Until an official scoped npm package is published and announced here, **only run this tool by cloning and building from source below** or via the pinned GitHub Action (`SiluPanda/context-preflight@v1`).
+
 **Zero-runtime-dependency preflight CI linter, GitHub Action, SARIF analyzer, and MCP server for AI coding-agent context layers.**
 
 `context-preflight` audits `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/*`, `SKILL.md`, `.claude/settings.json`, `.mcp.json`, saved MCP tool schemas/payloads, and LLM prompt-cache call sites before silent drift, token bloat, broken references, or hidden prompt injections ship to `main`.
@@ -19,26 +26,37 @@ Teams carefully CI-test source code, yet leave the instruction files and MCP con
 
 ---
 
-## Quickstart (10 Seconds)
+## Safe Local Build & Quickstart (From Source)
 
-Run against any repository without installing dependencies:
+Clone this repository directly and run the built CLI locally (Node.js 20+ required):
 
 ```bash
-npx context-preflight
+git clone https://github.com/SiluPanda/context-preflight.git
+cd context-preflight
+npm ci
+npm run build
 ```
 
-Audit the bundled healthy example or generate a starter workflow:
+Run against the bundled healthy example or any local repository path:
 
 ```bash
-npx context-preflight ./examples/healthy
-npx context-preflight init
+node ./dist/cli.js ./examples/healthy
+node ./dist/cli.js /path/to/your-repo
+node ./dist/cli.js init /path/to/your-repo
+```
+
+Optional: link the locally built binary into your PATH so you can invoke `context-preflight` directly without touching the public npm registry:
+
+```bash
+npm link
+context-preflight ./examples/healthy
 ```
 
 Compare a branch against a saved baseline report in PRs:
 
 ```bash
-npx context-preflight --format json --output .preflight-baseline.json
-npx context-preflight compare .preflight-baseline.json . --format markdown
+node ./dist/cli.js /path/to/your-repo --format json --output .preflight-baseline.json
+node ./dist/cli.js compare .preflight-baseline.json /path/to/your-repo --format markdown
 ```
 
 ---
@@ -157,13 +175,13 @@ Validated locally against real open-source repositories across Python, Rust, Typ
 
 | Repository          |         Artifacts Scanned |            Turn-0 Context | Findings Summary                                                             |
 | :------------------ | ------------------------: | ------------------------: | :--------------------------------------------------------------------------- |
-| `chroma`            |                   3 files |          ~571 tokens (7%) | `100/100 (A)` — 0 errors, 0 warnings                                         |
-| `vllm`              | 17 files (incl. 9 skills) |       ~2,338 tokens (29%) | `100/100 (A)` — 0 errors, 0 warnings                                         |
-| `aibrix`            |                    1 file | ~0 root / 1,279 on-demand | `100/100 (A)` — 0 errors, 0 warnings                                         |
-| `onnxruntime-genai` |                   2 files |       ~1,605 tokens (20%) | `93/100 (A)` — flagged missing `expansions/standard.py` ref                  |
-| `litellm`           |                  27 files |       ~4,157 tokens (52%) | `58/100 (F)` — flagged 4,028-tok `CLAUDE.md`, stale refs, `uv.lock` vs `pip` |
-| `dynamo`            |                  42 files |       ~4,480 tokens (56%) | `65/100 (D)` — flagged 4,480-tok `AGENTS.md` and stale file paths            |
-| `mcp-payload-audit` |            2 MCP fixtures |                 ~0 tokens | `97/100 (A)` — flagged mirrored `structuredContent` & repeated subtrees      |
+| `chroma`            |                   3 files |          ~571 tokens (7%) | `100/100 (A)` - 0 errors, 0 warnings                                         |
+| `vllm`              | 17 files (incl. 9 skills) |       ~2,338 tokens (29%) | `100/100 (A)` - 0 errors, 0 warnings                                         |
+| `aibrix`            |                    1 file | ~0 root / 1,279 on-demand | `100/100 (A)` - 0 errors, 0 warnings                                         |
+| `onnxruntime-genai` |                   2 files |       ~1,605 tokens (20%) | `93/100 (A)` - flagged missing `expansions/standard.py` ref                  |
+| `litellm`           |                  27 files |       ~4,157 tokens (52%) | `58/100 (F)` - flagged 4,028-tok `CLAUDE.md`, stale refs, `uv.lock` vs `pip` |
+| `dynamo`            |                  42 files |       ~4,480 tokens (56%) | `65/100 (D)` - flagged 4,480-tok `AGENTS.md` and stale file paths            |
+| `mcp-payload-audit` |            2 MCP fixtures |                 ~0 tokens | `97/100 (A)` - flagged mirrored `structuredContent` & repeated subtrees      |
 
 ---
 
@@ -171,29 +189,29 @@ Validated locally against real open-source repositories across Python, Rust, Typ
 
 ```text
 Usage:
-  context-preflight [scan] [path] [options]
-  context-preflight compare <baseline.json> [path] [options]
-  context-preflight init [path]
-  context-preflight mcp
+  node ./dist/cli.js [scan] [path] [options]
+  node ./dist/cli.js compare <baseline.json> [path] [options]
+  node ./dist/cli.js init [path]
+  node ./dist/cli.js mcp
 ```
 
 Options:
 
-- `--format <text|json|markdown|sarif>` — Output format (`text` by default)
-- `--output <file>` — Write report output to a file
-- `--baseline <file.json>` — Diff against a baseline `PreflightReport` JSON file
-- `--max-turn0-tokens <n>` — Turn-0 token budget (default `8000`)
-- `--max-file-tokens <n>` — Single always-loaded file limit (default `4000`)
-- `--max-skill-lines <n>` — `SKILL.md` line threshold (default `500`)
-- `--max-mcp-bytes <n>` — MCP payload byte budget (default `65536`)
-- `--max-tool-desc-tokens <n>` — Per-tool description token budget (default `300`)
-- `--fail-on <error|warning|never>` — Non-zero exit condition (default `error`)
-- `--ignore-rule <ruleId>` — Suppress a specific rule (repeatable)
-- `--ignore-path <glob>` — Skip matching paths/directories (repeatable)
-- `--probe-mcp` — Opt-in live stdio MCP `initialize` + `tools/list` schema probing from `.mcp.json`
-- `--probe-timeout <ms>` — Per-server live probe timeout (default `5000`)
-- `--no-code-prompts` — Skip scanning TS/JS/Python files for prompt-cache invalidators
-- `--no-color` — Disable ANSI color codes
+- `--format <text|json|markdown|sarif>` - Output format (`text` by default)
+- `--output <file>` - Write report output to a file
+- `--baseline <file.json>` - Diff against a baseline `PreflightReport` JSON file
+- `--max-turn0-tokens <n>` - Turn-0 token budget (default `8000`)
+- `--max-file-tokens <n>` - Single always-loaded file limit (default `4000`)
+- `--max-skill-lines <n>` - `SKILL.md` line threshold (default `500`)
+- `--max-mcp-bytes <n>` - MCP payload byte budget (default `65536`)
+- `--max-tool-desc-tokens <n>` - Per-tool description token budget (default `300`)
+- `--fail-on <error|warning|never>` - Non-zero exit condition (default `error`)
+- `--ignore-rule <ruleId>` - Suppress a specific rule (repeatable)
+- `--ignore-path <glob>` - Skip matching paths/directories (repeatable)
+- `--probe-mcp` - Opt-in live stdio MCP `initialize` + `tools/list` schema probing from `.mcp.json`
+- `--probe-timeout <ms>` - Per-server live probe timeout (default `5000`)
+- `--no-code-prompts` - Skip scanning TS/JS/Python files for prompt-cache invalidators
+- `--no-color` - Disable ANSI color codes
 
 Exit codes: `0` (pass), `1` (failed threshold), `2` (invalid arguments or unreadable target).
 
@@ -206,14 +224,14 @@ Exit codes: `0` (pass), `1` (failed threshold), `2` (invalid arguments or unread
 - `preflight_scan` (`rootDir`, `maxTurn0Tokens`)
 - `preflight_compare` (`baselinePath`, `rootDir`)
 
-Add it to `.mcp.json` or any MCP client:
+After building locally (`npm ci && npm run build`), point `.mcp.json` or your MCP client directly at your local `dist/cli.js` build (do **not** use `npx` with the unscoped package name):
 
 ```json
 {
   "mcpServers": {
     "context-preflight": {
-      "command": "npx",
-      "args": ["-y", "context-preflight@0.1.0", "mcp"]
+      "command": "node",
+      "args": ["/absolute/path/to/context-preflight/dist/cli.js", "mcp"]
     }
   }
 }
@@ -223,7 +241,7 @@ Add it to `.mcp.json` or any MCP client:
 
 ## Programmatic TypeScript / Node.js API
 
-Full ESM, CJS, and `.d.ts` exports verified with `publint` and `@arethetypeswrong/cli`:
+Full ESM, CJS, and `.d.ts` exports verified with `publint` and `@arethetypeswrong/cli`. Until an official scoped package is published, import from a local source build or GitHub tarball dependency rather than the unscoped npm registry name:
 
 ```ts
 import {
@@ -231,7 +249,7 @@ import {
   diffReports,
   formatMarkdownReport,
   formatSarifReport,
-} from "context-preflight";
+} from "./dist/index.js";
 
 const report = await analyzeRepository({
   rootDir: process.cwd(),
